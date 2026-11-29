@@ -187,6 +187,16 @@ class PortalClient:
 
         return Messages(self)
 
+    @property
+    def absences(self):  # noqa: ANN201 - returns absences.Absences (imported lazily to avoid a cycle)
+        """Official absences and partial results from the academic system (the portal's 'Notas/Faltas' screen):
+        `absences.list()` (per class diary), `absences.summary()` (per discipline), `absences.terms()`."""
+        from .absences import Absences
+
+        if getattr(self, "_absences", None) is None:
+            self._absences = Absences(self)
+        return self._absences
+
     # -- identity -------------------------------------------------------------------------------------
     @property
     def user(self) -> dict[str, Any]:
@@ -457,6 +467,7 @@ class PortalClient:
                    ("notification_categories", self.notification_categories), ("commitments", self.commitments),
                    ("class_schedule", self.class_schedule), ("recorded_classes", self.recorded_classes), ("current_term", self.current_term),
                    ("enrollment_documents", self.enrollment_documents), ("support_categories", self.support_categories),
+                   ("absences", self.absences.list),
                    ("messages_inbox", lambda: self.messages.inbox()), ("messages_outbox", lambda: self.messages.outbox()),
                    ("evaluative_activities", s.evaluative_activities), ("certificates", s.certificates),
                    ("academic_record", s.academic_record), ("enrollment_declaration_eligibility", s.enrollment_declaration_eligibility),

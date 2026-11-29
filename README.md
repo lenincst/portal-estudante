@@ -28,7 +28,8 @@ vê no portal com a sua própria conta.
 
 ## O que dá para fazer
 
-Ver cursos, disciplinas, notas, aulas e atividades, prazos, calendário de aulas, aulas gravadas, materiais (com
+Ver cursos, disciplinas, notas, **faltas e situação por disciplina** (a tela "Notas/Faltas", que vem do sistema
+acadêmico da instituição), aulas e atividades, prazos, calendário de aulas, aulas gravadas, materiais (com
 download), avisos, notificações (inclusive em tempo real), mensagens, documentos de matrícula, histórico, progresso,
 certificados, preferências de notificação e serviços de atendimento. Algumas ações que **gravam** algo (enviar
 mensagem, abrir solicitação com anexo, enviar documento, trocar a foto, mudar preferências) existem, mas ficam
@@ -75,6 +76,7 @@ python -m portal_estudante setup     # pergunta só o seu login (RA); a senha N�
 python -m portal_estudante login     # abre a página oficial: digite sua senha lá
 python -m portal_estudante status    # mostra o que está configurado (nunca os valores)
 python -m portal_estudante check     # testa todas as leituras (somente leitura)
+python -m portal_estudante absences  # faltas e situação por disciplina (somente leitura)
 ```
 
 - O `login` abre o navegador na página oficial da Microsoft usada pelo portal; você digita a senha lá. O programa só
@@ -186,6 +188,9 @@ intervalo mínimo é fixo em 5 minutos). Na primeira execução, as notificaçõ
 | Baixar documento de matrícula | `s.download_enrollment_document(alunoDocumentoId, destino)` | id acima | caminho salvo | L |
 | Enviar documento de matrícula | `s.upload_enrollment_document(codigoTipoDocumentoSiaf, arquivo, confirm=True)` | **JPG, PNG ou PDF de até 10 MB** | resposta | E |
 | Histórico escolar | `s.academic_record()` | — | dados da matrícula | L |
+| Faltas e situação por diário | `c.absences.list(term=None)` | `term` ex.: `"2026/1"` (padrão: atual) | por diário: `absences`, `total_grade`, `status`, `min_frequency_percent`, `tracks_attendance`, `closed` | L |
+| Faltas agrupadas por disciplina | `c.absences.summary()` | — | disciplinas com seus diários (componentes); faltas **não** são somadas entre diários | L |
+| Períodos letivos (sistema acadêmico) | `c.absences.terms()` | — | lista de períodos com `selected`/`closed` | L |
 | Declaração de regularidade (matrículas elegíveis) | `s.enrollment_declaration_eligibility()` | — | lista | L |
 | Percentual de hibridez | `s.hybridity()` | — | cálculo por disciplina | L |
 | Progresso geral | `s.progress()` | — | cursos, períodos, indicadores | L |
@@ -194,6 +199,13 @@ intervalo mínimo é fixo em 5 minutos). Na primeira execução, as notificaçõ
 | Política de bolsas (PDF) | `s.scholarship_policy_pdf(destino)` | — | caminho do PDF | L |
 | Bibliotecas online | `s.online_libraries()` | — | bibliotecas disponíveis | L |
 | Seus dados básicos | `s.identity()` | — | RA, nome e e-mail (vêm do seu próprio login) | L |
+
+As notas consolidadas e as **faltas** não ficam nas APIs do próprio portal: o portal tem um link de menu "Notas/Faltas"
+que leva ao sistema acadêmico da instituição. `c.absences` segue exatamente esse link (como quem clica nele): o endereço
+do sistema e o token de acesso vêm do próprio portal, o token é usado **uma vez** para abrir a sessão e **nunca** é
+guardado nem registrado em log, e cada diário é consultado com uma chamada que só **lê** (não grava nada). Como a
+exigência de frequência é avaliada **por diário** (cada componente — teórica, prática etc. — tem a própria carga
+horária), as faltas de diários diferentes **não** são somadas.
 
 ### Solicitações (atendimento) — por exemplo, enviar um atestado
 | Ação | Função | Parâmetros / pré-requisitos | Retorno | Tipo |

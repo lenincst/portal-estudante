@@ -6,6 +6,7 @@ setup  — store YOUR login (RA) once. The password is NOT stored by default: yo
 login  — sign in (opens the official page for you to type the password, unless you saved it) and keep the session.
 status — show what is configured (never values).
 check  — run every read operation once (verifies your access and detects portal changes). Read-only.
+absences — show your official absences and partial results per discipline ('Notas/Faltas'). Read-only.
 notifications — listen for new notifications (Ctrl+C to stop).
 """
 
@@ -80,6 +81,23 @@ def _check(args: argparse.Namespace) -> int:
     return 1 if failures else 0
 
 
+def _absences(args: argparse.Namespace) -> int:
+    from .client import PortalClient
+
+    with PortalClient() as c:
+        rows = c.absences.summary(term=args.term)
+    if not rows:
+        print("Nenhuma disciplina com controle de frequência no período.")
+        return 0
+    print(f"Período {rows[0]['term']} — faltas por diário (fonte oficial: Notas/Faltas). O limite de frequência vale por diário.")
+    for r in rows:
+        print(f"  {r['discipline']}:")
+        for comp in r["components"]:
+            lim = f"; mín. {comp['min_frequency_percent']}% de presença" if comp["min_frequency_percent"] else ""
+            print(f"      {comp['class_name']}: {comp['absences']} falta(s){lim} — {comp['status']}")
+    return 0
+
+
 def _notifications(_: argparse.Namespace) -> int:
     from .client import PortalClient
     from .notifications import NotificationWatcher, _print
@@ -106,6 +124,9 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("check", help="testar todas as leituras (somente leitura)")
     p.add_argument("--classmates", action="store_true", help="incluir a lista da turma (dados de colegas; opt-in)")
     p.set_defaults(fn=_check)
+    p = sub.add_parser("absences", help="ver faltas e situação por disciplina (Notas/Faltas; somente leitura)")
+    p.add_argument("--term", help="período letivo (ex.: 2026/1); padrão: o período atual")
+    p.set_defaults(fn=_absences)
     sub.add_parser("notifications", help="escutar novas notificações").set_defaults(fn=_notifications)
     args = ap.parse_args(argv)
     return int(args.fn(args))

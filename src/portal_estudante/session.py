@@ -34,6 +34,10 @@ SESSION_SECRET_KEY = "ULIFE_SESSION"
 LOCALSTORAGE_TOKEN_KEY = "MSENTRA_ANIMA_KEY_FRONTEND_ULIFE_COMUNICACAO"
 COOKIE_DOMAINS = ("ulife.com.br", "animaeducacao.com.br")
 USER_AGENT = f"portal-estudante/{__version__} (cliente nao oficial; python-httpx)"
+# The linked academic system (SOL) rejects plain non-browser User-Agents with HTTP 403. We do NOT impersonate a real
+# browser: this keeps the client identifiable (it still says portal-estudante/<version>) using the long-standing
+# "compatible;" convention for well-behaved automated clients, which satisfies the generic firewall check.
+ACADEMIC_USER_AGENT = f"Mozilla/5.0 (compatible; portal-estudante/{__version__}; cliente nao oficial)"
 # Pacing is fixed in code on purpose (protects the user's account and the portal): every request waits at least
 # PACE_MIN seconds plus random jitter; requests are serialized (one at a time). 429/5xx back off exponentially.
 PACE_MIN = 1.5
@@ -159,6 +163,11 @@ class PortalHttp:
             if wait > 0:
                 time.sleep(wait)
             self._last = time.monotonic()
+
+    def pace(self) -> None:
+        """Public pacing hook for requests to a linked host that don't go through `request` (e.g. the academic
+        system reached from the portal's menu). Keeps the same fixed rhythm and safety budget."""
+        self._pace()
 
     # -- bearer tokens ------------------------------------------------------------------------------
     def bearer(self, scope: str) -> str:

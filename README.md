@@ -32,12 +32,14 @@ Ver cursos, disciplinas, notas, **faltas e situação por disciplina** (a tela "
 acadêmico da instituição), aulas e atividades, prazos, calendário de aulas, aulas gravadas, materiais (com
 download), avisos, notificações (inclusive em tempo real), mensagens, documentos de matrícula, histórico, progresso,
 certificados, preferências de notificação e serviços de atendimento. Algumas ações que **gravam** algo (enviar
-mensagem, abrir solicitação com anexo, enviar documento, trocar a foto, mudar preferências) existem, mas ficam
+mensagem, abrir solicitação com anexo, enviar documento, **entregar e publicar o arquivo de uma atividade
+dissertativa**, trocar a foto, mudar preferências) existem, mas ficam
 **desativadas por padrão** e exigem ativação explícita **e** confirmação a cada ação; há também um **modo de
 simulação** que mostra o que seria enviado sem enviar nada.
 
-**Não existe** (de propósito): matrícula em disciplinas, registro de presença, envio de atividades ou avaliações, envio
-em massa ou qualquer função que dê vantagem acadêmica.
+**Não existe** (de propósito): matrícula em disciplinas, registro de presença, responder provas ou questionários, envio
+em massa ou qualquer função que dê vantagem acadêmica. A entrega de atividade envia **o seu próprio arquivo**, uma
+atividade por vez, com confirmação, exatamente como o botão "Enviar resposta" do portal.
 
 ## Requisitos
 
@@ -234,11 +236,41 @@ print(s.create_request(tipo, motivo, assunto, "Envio atestado médico referente 
 | Trocar a foto | `s.upload_profile_photo(imagem, crop=None, confirm=True)` | **.jpg, .jpeg, .gif ou .png; até 4 MB; maior que 300×300 px**. Aceita em seu nome a declaração do portal ("tenho os direitos sobre a imagem e não violo os Termos de Uso"). Recorte padrão: o maior quadrado central (a imagem inteira, se for quadrada). Usa o navegador. | E |
 | Nome, e-mail, nascimento, organização padrão | — | não são editáveis pelo aluno no portal (telefone/e-mail: `s.update_contact`) | — |
 
+### Atividades dissertativas (entregar um arquivo)
+Para atividades do tipo "Atividade Dissertativa" com resposta em anexo (por exemplo, "Postar o relatório"). Usa o
+navegador com a sua sessão, como uma pessoa faria: escolhe o arquivo em **Enviar resposta** e depois clica em
+**Publicar agora** → **Confirmar publicação**. Rastreadores de terceiros da página são bloqueados e só saem
+requisições para `*.ulife.com.br`.
+
+| Ação | Função | Pré-requisitos | Retorno | Tipo |
+|---|---|---|---|---|
+| Achar a atividade | `find_activity(c, "trecho do nome", "trecho da disciplina")` | atividade pendente em `s.evaluative_activities()`; precisa achar **exatamente uma** | item com `LessonCategoryURL` | L |
+| Anexar o arquivo | `submit_activity_file(c, atividade, arquivo, confirm=True)` | qualquer tipo de arquivo que a atividade aceite (o portal mostra "Formato de arquivo suportado") | `uploaded`, requisições e status | E |
+| Publicar (entregar) | `publish_activity(c, atividade, confirm=True)` | arquivo já anexado. **Definitivo:** depois de publicada a resposta não pode mais ser editada | `published`, requisições e status | E |
+
+Só a resposta **publicada** conta como entregue; anexar sem publicar deixa um rascunho ("Sua resposta ainda não foi
+publicada"). Abrir a atividade registra a visualização dela no portal, como acontece ao abrir pelo navegador.
+
+```python
+from portal_estudante.client import PortalClient
+from portal_estudante.activities import find_activity, submit_activity_file, publish_activity
+
+c = PortalClient(dry_run=True)            # simulação: mostra o que seria enviado e não abre nada
+a = find_activity(c, "Relatório", "Inteligência")
+print(submit_activity_file(c, a, "trabalho.zip", confirm=True))
+
+c = PortalClient(allow_writes=True)       # de verdade
+a = find_activity(c, "Relatório", "Inteligência")
+submit_activity_file(c, a, "trabalho.zip", confirm=True)
+publish_activity(c, a, confirm=True)      # confira o arquivo antes: não dá para desfazer
+```
+
 ### O que não está disponível (e por quê)
 Abrir o player de aulas e atividades (registraria progresso), chat (anunciaria presença online), fórum e páginas
 antigas (links quebrados no próprio portal), desafio ENADE e detalhe do curso (a página grava algo ao abrir), emissão do
 PDF da declaração, plano de ensino, histórico e comentários de solicitações, pagamentos e benefícios (sistemas
-externos), reprodução de aulas gravadas, sair (logout), matrícula e qualquer envio de atividade ou avaliação.
+externos), reprodução de aulas gravadas, sair (logout), matrícula, provas e questionários. Das atividades, só a entrega de
+arquivo em atividade dissertativa existe (veja acima).
 
 ## Mudanças no portal (detecção automática)
 
